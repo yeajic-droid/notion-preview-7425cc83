@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><script>
+(function(){
+  var __k="c0ddc298-a9d6-4378-a6f1-6510bd4da726";
+  var __a=null;
+  var __c=null;
+  if(!__k&&!__c)return;
+  var _f=window.fetch;
+  function patchUrls(data){
+    if(!__a)return data;
+    try{
+      var s=JSON.stringify(data);
+      var keys=Object.keys(__a);
+      for(var i=0;i<keys.length;i++){s=s.split(keys[i]).join(__a[keys[i]]);}
+      return JSON.parse(s);
+    }catch(e){return data;}
+  }
+  window.fetch=function(url,opts){
+    var u=typeof url==="string"?url:String(url);
+    if(!u.startsWith("/api/notion/"))return _f.apply(this,arguments);
+    var path=u.slice("/api/notion".length);
+    var method=(opts&&opts.method)||"GET";
+    var body;
+    try{body=opts&&opts.body?JSON.parse(opts.body):undefined;}catch(e){body=opts&&opts.body;}
+    if(__c){
+      var ck=method+":"+path+":"+(body?JSON.stringify(body):"");
+      if(__c[ck]){
+        return Promise.resolve(new Response(JSON.stringify(patchUrls(__c[ck])),{
+          status:200,headers:{"Content-Type":"application/json"}
+        }));
+      }
+    }
+    if(!__k)return Promise.reject(new Error("no deploy key"));
+    return _f("https://misiso.com/api/notion/deploy-proxy",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({deployKey:__k,path:path,method:method,body:body})
+    }).then(function(r){
+      var status=r.status;
+      return r.json().then(function(data){
+        return new Response(JSON.stringify(patchUrls(data)),{
+          status:status,
+          headers:{"Content-Type":"application/json"}
+        });
+      });
+    });
+  };
+})();
+</script>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Notion Code Preview"/>
+<meta property="og:description" content="Built with Notion Code Previewer"/>
+<meta property="og:image" content="https://yeajic-droid.github.io/notion-preview-7425cc83/og-image.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:image" content="https://yeajic-droid.github.io/notion-preview-7425cc83/og-image.png"/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'6'%20fill%3D'%25236366f1'%2F%3E%3Ctext%20x%3D'16'%20y%3D'22'%20text-anchor%3D'middle'%20font-size%3D'18'%20fill%3D'white'%20font-family%3D'sans-serif'%3EN%3C%2Ftext%3E%3C%2Fsvg%3E"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+  background: #f8fafc;
+  color: #0f172a;
+  padding: 2rem;
+}
+
+.app { max-width: 1200px; margin: 0 auto; }
+
+.app-header { margin-bottom: 2rem; text-align: center; }
+.app-header h1 { font-size: 1.875rem; font-weight: 700; margin-bottom: 0.5rem; }
+.app-header p { color: #64748b; font-size: 0.95rem; }
+.fallback-notice { margin-top: 0.5rem; font-size: 0.8rem; color: #94a3b8; }
+
+/* 카테고리 필터 */
+.filter-bar {
+  display: flex; gap: 0.5rem; flex-wrap: wrap;
+  justify-content: center; margin-bottom: 2rem;
+}
+.filter-btn {
+  padding: 0.5rem 1rem; border: 1px solid #e2e8f0;
+  background: #fff; border-radius: 999px;
+  font-size: 0.875rem; color: #475569; cursor: pointer;
+  transition: all 0.2s;
+}
+.filter-btn:hover { background: #f1f5f9; }
+.filter-btn.active {
+  background: #6366f1; color: #fff; border-color: #6366f1;
+}
+.cat-count { margin-left: 0.25rem; opacity: 0.7; }
+
+/* 그리드 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+@media (max-width: 1024px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px)  { .grid { grid-template-columns: 1fr; } }
+
+/* 카드 */
+.card {
+  background: #fff; border-radius: 1rem; overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  transition: all 0.2s;
+  display: flex; flex-direction: column; position: relative;
+}
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+}
+
+.card-img-wrap {
+  aspect-ratio: 16/10;
+  background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+  position: relative; overflow: hidden;
+}
+.card-img { width: 100%; height: 100%; object-fit: cover; }
+.card-img-placeholder {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 3rem;
+}
+
+/* 카테고리 뱃지 */
+.badge-category {
+  position: absolute; top: 1rem; left: 1rem;
+  padding: 0.25rem 0.75rem; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(4px);
+}
+.badge-category[data-category="정규"]   { color: #1d4ed8; }
+.badge-category[data-category="스페셜"] { color: #be185d; }
+.badge-category[data-category="AI.T"]   { color: #c2410c; }
+.badge-category[data-category="CAD"]    { color: #047857; }
+
+/* 모집상태 뱃지 */
+.badge-status {
+  position: absolute; top: 1rem; right: 1rem;
+  padding: 0.25rem 0.75rem; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600;
+}
+.badge-status[data-status="모집중"]   { background: #d1fae5; color: #047857; }
+.badge-status[data-status="마감임박"] { background: #fed7aa; color: #c2410c; animation: pulse 2s infinite; }
+.badge-status[data-status="마감"]     { background: #e5e7eb; color: #6b7280; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+/* 카드 본문 */
+.card-body {
+  padding: 1.25rem; flex: 1;
+  display: flex; flex-direction: column;
+}
+.card-title {
+  font-size: 1.125rem; font-weight: 700;
+  margin-bottom: 0.5rem; line-height: 1.4;
+}
+.card-desc {
+  color: #64748b; font-size: 0.875rem; line-height: 1.5;
+  margin-bottom: 1rem; min-height: 2.625rem;
+}
+
+.card-meta {
+  display: flex; gap: 0.5rem; flex-wrap: wrap;
+  margin-bottom: 1rem; font-size: 0.75rem; color: #64748b;
+}
+.meta-tag {
+  padding: 0.125rem 0.5rem; background: #f1f5f9; border-radius: 0.25rem;
+}
+
+.card-footer {
+  margin-top: auto; padding-top: 1rem;
+  border-top: 1px solid #f1f5f9;
+  display: flex; align-items: flex-end; justify-content: space-between;
+}
+.card-info { font-size: 0.75rem; color: #64748b; }
+.card-info-line { display: block; margin-bottom: 0.25rem; }
+.card-price { font-size: 1.125rem; font-weight: 700; color: #0f172a; }
+
+.card-cta {
+  display: block; margin-top: 0.75rem;
+  padding: 0.625rem 1rem; background: #6366f1;
+  color: #fff; text-align: center;
+  border: none; border-radius: 0.5rem;
+  font-size: 0.875rem; font-weight: 600;
+  cursor: pointer; text-decoration: none;
+  transition: background 0.2s;
+}
+.card-cta:hover { background: #4f46e5; }
+.card-cta.disabled {
+  background: #94a3b8; pointer-events: none;
+}
+
+/* 상태 메시지 */
+.state-msg {
+  text-align: center; padding: 4rem 2rem;
+  color: #64748b; font-size: 0.95rem;
+}
+.state-msg.error { color: #dc2626; }
+
+.spinner {
+  display: inline-block; width: 32px; height: 32px;
+  border: 3px solid #e2e8f0; border-top-color: #6366f1;
+  border-radius: 50%; animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script>if(window.Babel)Babel.disableScriptTags=true;</script>
+</head><body><div id="root"></div><script type="module">
+var __stripPlugin=function(){return{visitor:{ImportDeclaration:function(path){var src=path.node.source.value;if(src.indexOf("./")===0||src.indexOf("../")===0)path.remove();},ExportDefaultDeclaration:function(path){var decl=path.node.declaration;if(decl.type==="FunctionDeclaration"||decl.type==="ClassDeclaration"){path.replaceWith(decl);}else{path.replaceWith({type:"VariableDeclaration",kind:"var",declarations:[{type:"VariableDeclarator",id:{type:"Identifier",name:"_default"},init:decl}]});}},ExportNamedDeclaration:function(path){if(path.node.declaration){path.replaceWith(path.node.declaration);}else{path.remove();}},ExportAllDeclaration:function(path){path.remove();}}};};
+var __dedupePlugin=function(){var _s={};return{visitor:{VariableDeclaration:function(p){if(p.parent.type!=="Program")return;if(p.node.kind!=="const"&&p.node.kind!=="let")return;var kept=[];for(var i=0;i<p.node.declarations.length;i++){var d=p.node.declarations[i];var n=d.id&&d.id.type==="Identifier"?d.id.name:null;if(n&&_s[n]){}else{if(n)_s[n]=true;kept.push(d);}}if(kept.length===0){p.remove();}else{p.node.declarations=kept;}}}}};
+var __jsxDecodePlugin=function(){function _d(v){v=v.replace(/\\u\{([0-9a-fA-F]+)\}/g,function(_,h){return String.fromCodePoint(parseInt(h,16));});v=v.replace(/\\u([0-9a-fA-F]{4})/g,function(_,h){return String.fromCharCode(parseInt(h,16));});return v;}return{visitor:{JSXText:function(p){p.node.value=_d(p.node.value);},StringLiteral:function(p){if(!p.parent||p.parent.type!=="JSXAttribute")return;p.node.value=_d(p.node.value);}}}};
+var __code="import React from 'https://esm.sh/react';\nimport ReactDOM from 'https://esm.sh/react-dom/client';\nimport { useState, useEffect, useMemo } from 'https://esm.sh/react';\n\n// ===== 1. 설정 =====\n// 노션 DB ID 입력 (비워두면 Fallback 데이터만 표시)\nconst DB_ID = '';\n\n// ===== 2. 헬퍼 =====\nfunction extractDbId(raw) {\n  if (!raw) return raw;\n  const s = raw.replace(/-/g, '');\n  const m = s.match(/([a-f0-9]{32})/);\n  return m ? m[1] : raw;\n}\n\nfunction getCellValue(prop) {\n  if (!prop) return '';\n  switch (prop.type) {\n    case 'title':        return prop.title.map(t => t.plain_text).join('');\n    case 'rich_text':    return prop.rich_text.map(t => t.plain_text).join('');\n    case 'number':       return prop.number ?? '';\n    case 'select':       return prop.select?.name ?? '';\n    case 'status':       return prop.status?.name ?? '';\n    case 'multi_select': return prop.multi_select.map(s => s.name).join(', ');\n    case 'date':         return prop.date?.start ?? '';\n    case 'url':          return prop.url ?? '';\n    case 'files': {\n      const file = prop.files?.[0];\n      if (!file) return '';\n      return file.type === 'external' ? file.external.url : (file.file?.url ?? '');\n    }\n    default: return '';\n  }\n}\n\nfunction formatPrice(num) {\n  if (typeof num !== 'number') return '문의';\n  return num.toLocaleString('ko-KR') + '원';\n}\n\nfunction formatDate(iso) {\n  if (!iso) return '';\n  const d = new Date(iso);\n  return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 개강';\n}\n\n// ===== 3. Fallback 데이터 =====\nconst FALLBACK_COURSES = [\n  {\n    id: 'f1',\n    강좌명: '패턴 정규과정 입문반',\n    카테고리: '정규',\n    한줄설명: '패션 패턴의 기본기를 12주 안에 단단하게 다지는 실습 위주 강의',\n    수강료: 480000,\n    기간: '12주 / 주 2회',\n    난이도: '입문',\n    강사명: 'CFP 정규강사',\n    개강일: '2026-05-12',\n    정원: 12,\n    모집상태: '모집중',\n    이미지: '',\n    신청링크: '#',\n  },\n  {\n    id: 'f2',\n    강좌명: '스포츠웨어 핏분석 스페셜',\n    카테고리: '스페셜',\n    한줄설명: '국내외 스포츠 브랜드 패턴을 해부하며 핏의 비밀을 분석한다',\n    수강료: 320000,\n    기간: '4주 / 주 1회 3시간',\n    난이도: '중급',\n    강사명: '윤선 강사',\n    개강일: '2026-05-04',\n    정원: 8,\n    모집상태: '마감임박',\n    이미지: '',\n    신청링크: '#',\n  },\n  {\n    id: 'f3',\n    강좌명: 'AI.T 패션 활용반',\n    카테고리: 'AI.T',\n    한줄설명: 'AI 도구로 패턴 작업·디자인 검토를 가속하는 실전 워크플로우',\n    수강료: 290000,\n    기간: '6주 / 주 1회',\n    난이도: '초급',\n    강사명: 'AI.T 팀',\n    개강일: '2026-05-20',\n    정원: 15,\n    모집상태: '모집중',\n    이미지: '',\n    신청링크: '#',\n  },\n  {\n    id: 'f4',\n    강좌명: 'UTTU CAD 기초',\n    카테고리: 'CAD',\n    한줄설명: 'UTTU CAD 입문자를 위한 도구 사용법과 패턴 그리기 기초',\n    수강료: 360000,\n    기간: '8주 / 주 1회',\n    난이도: '입문',\n    강사명: 'UTTU 마스터',\n    개강일: '2026-05-15',\n    정원: 10,\n    모집상태: '모집중',\n    이미지: '',\n    신청링크: '#',\n  },\n  {\n    id: 'f5',\n    강좌명: 'YUKA CAD 실무',\n    카테고리: 'CAD',\n    한줄설명: 'YUKA CAD로 산업 현장 패턴 작업 흐름을 그대로 따라하는 실무반',\n    수강료: 420000,\n    기간: '8주 / 주 1회',\n    난이도: '초급',\n    강사명: 'YUKA 전문강사',\n    개강일: '2026-04-08',\n    정원: 10,\n    모집상태: '마감',\n    이미지: '',\n    신청링크: '#',\n  },\n  {\n    id: 'f6',\n    강좌명: 'CLO 3D 패턴 워크샵',\n    카테고리: '스페셜',\n    한줄설명: 'CLO 3D로 입체적 패턴 검토와 가상 피팅까지 한 번에 경험',\n    수강료: 380000,\n    기간: '3주 집중',\n    난이도: '중급',\n    강사명: 'CLO 워크샵 팀',\n    개강일: '2026-05-06',\n    정원: 12,\n    모집상태: '마감임박',\n    이미지: '',\n    신청링크: '#',\n  },\n];\n\n// ===== 4. 노션 페이지 → 카드 데이터 변환 =====\nfunction parseNotionPage(page) {\n  const p = page.properties;\n  return {\n    id: page.id,\n    강좌명: getCellValue(p['강좌명']),\n    카테고리: getCellValue(p['카테고리']),\n    한줄설명: getCellValue(p['한 줄 설명']),\n    수강료: typeof p['수강료']?.number === 'number' ? p['수강료'].number : null,\n    기간: getCellValue(p['기간']),\n    난이도: getCellValue(p['난이도']),\n    강사명: getCellValue(p['강사명']),\n    개강일: getCellValue(p['개강일']),\n    정원: typeof p['정원']?.number === 'number' ? p['정원'].number : null,\n    모집상태: getCellValue(p['모집상태']),\n    이미지: getCellValue(p['대표 이미지']),\n    신청링크: getCellValue(p['신청 링크']) || '#',\n  };\n}\n\n// ===== 5. 카드 컴포넌트 =====\nfunction CourseCard({ course }) {\n  const isClosed = course.모집상태 === '마감';\n  const ctaClass = isClosed ? 'card-cta disabled' : 'card-cta';\n\n  return (\n    <article className=\"card\">\n      <div className=\"card-img-wrap\">\n        {course.이미지 ? (\n          <img className=\"card-img\" src={course.이미지} alt={course.강좌명} />\n        ) : (\n          <div className=\"card-img-placeholder\">🧵</div>\n        )}\n        {course.카테고리 && (\n          <span className=\"badge-category\" data-category={course.카테고리}>\n            {course.카테고리}\n          </span>\n        )}\n        {course.모집상태 && (\n          <span className=\"badge-status\" data-status={course.모집상태}>\n            {course.모집상태}\n          </span>\n        )}\n      </div>\n\n      <div className=\"card-body\">\n        <h3 className=\"card-title\">{course.강좌명}</h3>\n        <p className=\"card-desc\">{course.한줄설명}</p>\n\n        <div className=\"card-meta\">\n          {course.난이도 && <span className=\"meta-tag\">{course.난이도}</span>}\n          {course.기간 && <span className=\"meta-tag\">{course.기간}</span>}\n          {course.강사명 && <span className=\"meta-tag\">{course.강사명}</span>}\n        </div>\n\n        <div className=\"card-footer\">\n          <div className=\"card-info\">\n            {course.개강일 && (\n              <span className=\"card-info-line\">📅 {formatDate(course.개강일)}</span>\n            )}\n            {course.정원 && (\n              <span className=\"card-info-line\">👥 정원 {course.정원}명</span>\n            )}\n          </div>\n          <div className=\"card-price\">{formatPrice(course.수강료)}</div>\n        </div>\n\n        <a href={isClosed ? '#' : course.신청링크} className={ctaClass}>\n          {isClosed ? '모집 마감' : '신청하기'}\n        </a>\n      </div>\n    </article>\n  );\n}\n\n// ===== 6. 그리드 + 카테고리 필터 =====\nconst CATEGORIES = ['전체', '정규', '스페셜', 'AI.T', 'CAD'];\n\nfunction CourseGrid({ courses }) {\n  const [activeCategory, setActiveCategory] = useState('전체');\n\n  const filtered = useMemo(() => {\n    if (activeCategory === '전체') return courses;\n    return courses.filter(c => c.카테고리 === activeCategory);\n  }, [courses, activeCategory]);\n\n  return (\n    <>\n      <div className=\"filter-bar\">\n        {CATEGORIES.map(cat => {\n          const count = cat === '전체'\n            ? courses.length\n            : courses.filter(c => c.카테고리 === cat).length;\n          const btnClass = activeCategory === cat ? 'filter-btn active' : 'filter-btn';\n          return (\n            <button key={cat} className={btnClass} onClick={() => setActiveCategory(cat)}>\n              {cat}<span className=\"cat-count\">({count})</span>\n            </button>\n          );\n        })}\n      </div>\n\n      {filtered.length === 0 ? (\n        <div className=\"state-msg\">이 카테고리에는 아직 강좌가 없습니다.</div>\n      ) : (\n        <div className=\"grid\">\n          {filtered.map(course => <CourseCard key={course.id} course={course} />)}\n        </div>\n      )}\n    </>\n  );\n}\n\n// ===== 7. 앱 (DB 연동 + Fallback) =====\nfunction App() {\n  const [courses, setCourses] = useState(FALLBACK_COURSES);\n  const [loading, setLoading] = useState(false);\n  const [error, setError] = useState(null);\n  const [usingFallback, setUsingFallback] = useState(true);\n\n  useEffect(() => {\n    if (!DB_ID) return; // DB_ID 없으면 Fallback만\n\n    const cleanId = extractDbId(DB_ID);\n    setLoading(true);\n\n    fetch('/api/notion/databases/' + cleanId + '/query', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ page_size: 100 }),\n    })\n      .then(r => r.json())\n      .then(data => {\n        if (data.results?.length) {\n          setCourses(data.results.map(parseNotionPage));\n          setUsingFallback(false);\n        }\n      })\n      .catch(err => setError(err.message))\n      .finally(() => setLoading(false));\n  }, []);\n\n  return (\n    <div className=\"app\">\n      <header className=\"app-header\">\n        <h1>CFP 강좌 카탈로그</h1>\n        <p>패턴 입문자를 위한 정규·스페셜·AI.T·CAD 강좌를 한눈에</p>\n        {usingFallback && (\n          <p className=\"fallback-notice\">\n            * 현재 샘플 데이터 표시 중 — DB_ID를 입력하면 실데이터 연동\n          </p>\n        )}\n      </header>\n\n      {loading && (\n        <div className=\"state-msg\">\n          <div className=\"spinner\"></div>\n          <div>강좌를 불러오는 중...</div>\n        </div>\n      )}\n\n      {error && (\n        <div className=\"state-msg error\">\n          데이터를 불러올 수 없어 샘플 데이터를 표시합니다. ({error})\n        </div>\n      )}\n\n      <CourseGrid courses={courses} />\n    </div>\n  );\n}\n\nReactDOM.createRoot(document.getElementById('root')).render(<App />);";
+var __result=Babel.transform(__code,{filename:"app.tsx",presets:["react","typescript"],plugins:[__stripPlugin,__dedupePlugin,__jsxDecodePlugin],generatorOpts:{jsescOption:{minimal:true}},sourceType:"module"});
+var __s=document.createElement("script");__s.type="module";__s.textContent=__result.code;document.head.appendChild(__s);
+</script>
+</body></html>
